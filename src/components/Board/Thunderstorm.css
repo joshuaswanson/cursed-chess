@@ -781,6 +781,6 @@ body:has(.app[data-theme="storm"]) {
   outline: none;
 }
 
-.app[data-theme="storm"] .backdrop-halftone {
-  display: none;
+.app[data-theme="storm"] .backdrop-finish {
+  --halftone: none;
 }

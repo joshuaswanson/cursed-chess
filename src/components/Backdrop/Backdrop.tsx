@@ -192,8 +192,7 @@ export function Backdrop({ theme }: { theme: ThemeId }) {
         <Scene theme={theme} />
       </div>
       <canvas ref={canvasRef} className="backdrop-particles" />
-      <div className="backdrop-halftone" />
-      <div className="backdrop-vignette" />
+      <div className="backdrop-finish" />
     </div>
   );
 }

@@ -1,5 +1,14 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
-import type { RefObject } from "react";
+import {
+  createContext,
+  memo,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { ReactNode, RefObject } from "react";
 import { BOARD, MARGIN, REACH, SQ, frontFor } from "./trenchFront";
 import type { Sandbag } from "./trenchFront";
 import { ShellHole } from "./ShellHole";
@@ -216,13 +225,27 @@ function EarthDefs() {
   );
 }
 
+/** How many squares of ground are in sight either side of the board */
+interface Sight {
+  left: number;
+  right: number;
+}
+const WHOLE_FRONT: Sight = { left: REACH / SQ, right: REACH / SQ };
+const SightContext = createContext(WHOLE_FRONT);
+
 /**
  * The drawing turned into a single image once it is on the page. The front
  * never changes, and one image costs every later frame far less than the
- * thousands of shapes it is drawn with.
+ * thousands of shapes it is drawn with. Only the ground in sight is in it, as
+ * the browser holds all of an image in memory, seen or not.
  */
 function useBaked(ref: RefObject<SVGSVGElement | null>, flipped: boolean) {
-  const [baked, setBaked] = useState<{ flipped: boolean; url: string }>();
+  const sight = useContext(SightContext);
+  const [baked, setBaked] = useState<{
+    flipped: boolean;
+    sight: Sight;
+    url: string;
+  }>();
 
   useEffect(() => {
     const svg = ref.current;
@@ -231,13 +254,22 @@ function useBaked(ref: RefObject<SVGSVGElement | null>, flipped: boolean) {
     let url: string | undefined;
     const copy = svg.cloneNode(true) as SVGSVGElement;
     const box = svg.getBoundingClientRect();
+    const squaresInSight = BOARD / SQ + sight.left + sight.right;
+    const squaresDrawn = (BOARD + REACH * 2) / SQ;
     // Inside an image the page's stylesheets no longer reach it, so it
     // carries its own, and its own size in place of the page's layout
     copy.removeAttribute("class");
     copy.removeAttribute("style");
     copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    copy.setAttribute("width", String(Math.round(box.width)));
+    copy.setAttribute(
+      "width",
+      String(Math.round((box.width * squaresInSight) / squaresDrawn)),
+    );
     copy.setAttribute("height", String(Math.round(box.height)));
+    copy.setAttribute(
+      "viewBox",
+      `${-sight.left * SQ} 0 ${squaresInSight * SQ} ${BOARD + MARGIN * 2}`,
+    );
     const style = document.createElementNS(
       "http://www.w3.org/2000/svg",
       "style",
@@ -259,16 +291,18 @@ function useBaked(ref: RefObject<SVGSVGElement | null>, flipped: boolean) {
         return image.decode();
       })
       .then(() => {
-        if (!cancelled && url) setBaked({ flipped, url });
+        if (!cancelled && url) setBaked({ flipped, sight, url });
       })
       .catch(() => {});
     return () => {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [ref, flipped]);
+  }, [ref, flipped, sight]);
 
-  return baked?.flipped === flipped ? baked.url : undefined;
+  return baked?.flipped === flipped && baked.sight === sight
+    ? baked.url
+    : undefined;
 }
 
 const viewBox = `${-REACH} 0 ${BOARD + REACH * 2} ${BOARD + MARGIN * 2}`;
@@ -277,16 +311,75 @@ const placement = {
   "--margin": MARGIN / SQ,
 } as React.CSSProperties;
 
-function BakedFront({ className, url }: { className: string; url: string }) {
+/** Squares of ground kept past each edge of the screen, for when the board shakes */
+const SPARE = 1;
+
+/** How many squares of ground show on the screen either side of the board */
+function useGroundInSight(ref: RefObject<HTMLElement | null>, reach: number) {
+  const [sight, setSight] = useState({ left: reach, right: reach });
+  useLayoutEffect(() => {
+    const board = ref.current?.parentElement;
+    if (!board) return;
+    const look = () => {
+      const box = board.getBoundingClientRect();
+      const square = box.width / 8;
+      const squares = (px: number) =>
+        Math.min(reach, Math.max(0, Math.ceil(px / square)) + SPARE);
+      const left = squares(box.left);
+      const right = squares(window.innerWidth - box.right);
+      setSight((was) =>
+        was.left === left && was.right === right ? was : { left, right },
+      );
+    };
+    look();
+    const watcher = new ResizeObserver(look);
+    // Whatever holds the board moves it over as things are added beside it
+    for (let el: HTMLElement | null = board; el; el = el.parentElement) {
+      watcher.observe(el);
+    }
+    window.addEventListener("resize", look);
+    return () => {
+      watcher.disconnect();
+      window.removeEventListener("resize", look);
+    };
+  }, [ref, reach]);
+  return sight;
+}
+
+/** The stretch of the front that is on the screen, so the miles past it take up no memory */
+function FrontInSight({
+  className = "",
+  reach = REACH / SQ,
+  children,
+}: {
+  className?: string;
+  /** How many squares past the board there is anything to see */
+  reach?: number;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const sight = useGroundInSight(ref, reach);
   return (
-    <img
-      className={className}
-      src={url}
-      style={placement}
-      alt=""
+    <div
+      ref={ref}
+      className={`front-in-sight ${className}`}
+      style={
+        {
+          ...placement,
+          "--sight-left": sight.left,
+          "--sight-right": sight.right,
+        } as React.CSSProperties
+      }
       aria-hidden
-      draggable={false}
-    />
+    >
+      <SightContext value={sight}>{children}</SightContext>
+    </div>
+  );
+}
+
+function BakedFront({ url }: { url: string }) {
+  return (
+    <img className="world-trenches-baked" src={url} alt="" draggable={false} />
   );
 }
 
@@ -301,15 +394,13 @@ function WorldTrenchesLayer({ flipped }: { flipped: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
   const baked = useBaked(ref, flipped);
 
-  if (baked) return <BakedFront className="world-trenches" url={baked} />;
+  if (baked) return <BakedFront url={baked} />;
   return (
     <svg
       ref={ref}
       className="world-trenches"
       viewBox={viewBox}
       preserveAspectRatio="none"
-      style={placement}
-      aria-hidden
     >
       <EarthDefs />
       {scene.comms.map((d, i) => (
@@ -389,18 +480,13 @@ function WorldTrenchesFrontLayer({ flipped }: { flipped: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
   const baked = useBaked(ref, flipped);
 
-  if (baked)
-    return (
-      <BakedFront className="world-trenches world-trenches-front" url={baked} />
-    );
+  if (baked) return <BakedFront url={baked} />;
   return (
     <svg
       ref={ref}
-      className="world-trenches world-trenches-front"
+      className="world-trenches"
       viewBox={viewBox}
       preserveAspectRatio="none"
-      style={placement}
-      aria-hidden
     >
       <EarthDefs />
       {scene.lines.map((line) => (
@@ -424,18 +510,13 @@ function WorldTrenchesBankLayer({ flipped }: { flipped: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
   const baked = useBaked(ref, flipped);
 
-  if (baked)
-    return (
-      <BakedFront className="world-trenches world-trenches-bank" url={baked} />
-    );
+  if (baked) return <BakedFront url={baked} />;
   return (
     <svg
       ref={ref}
-      className="world-trenches world-trenches-bank"
+      className="world-trenches"
       viewBox={viewBox}
       preserveAspectRatio="none"
-      style={placement}
-      aria-hidden
     >
       <EarthDefs />
       <defs>
@@ -520,7 +601,7 @@ function WorldCratersLayer({ flipped }: { flipped: boolean }) {
   const width = BOARD + REACH * 2;
   const height = BOARD + MARGIN * 2;
   return (
-    <div className="world-trenches world-craters" style={placement} aria-hidden>
+    <div className="world-trenches">
       {scene.craters.map((c) => (
         <ShellHole
           key={c.seed}
@@ -540,7 +621,26 @@ function WorldCratersLayer({ flipped }: { flipped: boolean }) {
 
 // The front only changes when the board turns round, so these skip the
 // game's many re-renders a second
-export const WorldTrenches = memo(WorldTrenchesLayer);
-export const WorldTrenchesFront = memo(WorldTrenchesFrontLayer);
-export const WorldCraters = memo(WorldCratersLayer);
-export const WorldTrenchesBank = memo(WorldTrenchesBankLayer);
+
+/** The shell holes and the trench lines cut through them, under everyone */
+export const WorldGround = memo(({ flipped }: { flipped: boolean }) => (
+  <FrontInSight>
+    <WorldCratersLayer flipped={flipped} />
+    <WorldTrenchesLayer flipped={flipped} />
+  </FrontInSight>
+));
+
+export const WorldTrenchesFront = memo(({ flipped }: { flipped: boolean }) => (
+  <FrontInSight className="world-trenches-front">
+    <WorldTrenchesFrontLayer flipped={flipped} />
+  </FrontInSight>
+));
+
+export const WorldTrenchesBank = memo(({ flipped }: { flipped: boolean }) => (
+  <FrontInSight
+    className="world-trenches-bank"
+    reach={Math.ceil(BANK_REACH / SQ)}
+  >
+    <WorldTrenchesBankLayer flipped={flipped} />
+  </FrontInSight>
+));

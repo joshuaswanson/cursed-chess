@@ -158,8 +158,8 @@
   box-shadow: none;
 }
 
-.app[data-theme="lanterns"] .backdrop-halftone {
-  display: none;
+.app[data-theme="lanterns"] .backdrop-finish {
+  --halftone: none;
 }
 
 /* --- Feeling for your own pieces in the dark --- */

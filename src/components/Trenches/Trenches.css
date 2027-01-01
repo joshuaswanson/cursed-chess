@@ -318,8 +318,8 @@
 /* Each sheet is one tile taller than the screen, so a fall of one tile never shows its edge */
 .rain {
   position: absolute;
-  left: -10%;
-  right: -10%;
+  left: -48px;
+  right: -48px;
   top: -220px;
   height: calc(100% + 220px);
   will-change: transform;
@@ -335,7 +335,7 @@
 
 @keyframes rain-flicker {
   to {
-    background-position: -12px 70px;
+    transform: translate(-12px, 70px);
   }
 }
 

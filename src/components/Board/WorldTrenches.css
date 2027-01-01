@@ -1,15 +1,35 @@
 /* --- Trenches: the front, running on off both sides of the board --- */
 
-.world-trenches {
+.front-in-sight {
   position: absolute;
   z-index: 0;
-  left: calc(var(--square-size) * var(--reach) * -1);
+  left: calc(var(--square-size) * var(--sight-left) * -1);
   top: calc(var(--square-size) * var(--margin) * -1);
-  width: calc(var(--square-size) * (8 + 2 * var(--reach)));
+  width: calc(
+    var(--square-size) * (8 + var(--sight-left) + var(--sight-right))
+  );
   height: calc(var(--square-size) * (8 + 2 * var(--margin)));
+  overflow: hidden;
   pointer-events: none;
+  /* A grim, cold grade over the whole front: washed out, dark, wet */
+  filter: saturate(0.7) brightness(0.92) contrast(1.05);
   /* Drawn once and kept, however much moves over it */
   will-change: transform;
+}
+
+.world-trenches {
+  position: absolute;
+  left: calc(var(--square-size) * (var(--sight-left) - var(--reach)));
+  top: 0;
+  width: calc(var(--square-size) * (8 + 2 * var(--reach)));
+  height: 100%;
+}
+
+.world-trenches-baked {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 /* The near banks and their sandbags stand in front of the men down in the
@@ -155,17 +175,6 @@
   stroke: rgba(4, 2, 0, 0.8);
   stroke-width: 26;
   filter: url(#wt-soft);
-}
-
-/* A grim, cold grade over the whole front: washed out, dark, wet */
-.world-trenches {
-  filter: saturate(0.7) brightness(0.92) contrast(1.05);
-}
-
-/* The shell holes lie under everything else on the ground */
-.world-craters {
-  z-index: 0;
-  will-change: auto;
 }
 
 /* The bag's weight pressing into the bag beneath, in shadow */

@@ -44,8 +44,7 @@ import type { TrenchView } from "../../plugins/trenches";
 import { TRENCH_RANKS } from "../../plugins/trenches";
 import { behindSandbags } from "./trenchFront";
 import {
-  WorldCraters,
-  WorldTrenches,
+  WorldGround,
   WorldTrenchesBank,
   WorldTrenchesFront,
 } from "./WorldTrenches";
@@ -1032,8 +1031,7 @@ export function Board() {
           onPointerCancel={onPointerCancel}
         >
           {lakes.size > 0 && <WorldRiver rows={riverRanks.size} />}
-          {overlays.trenches && <WorldCraters flipped={flipped} />}
-          {overlays.trenches && <WorldTrenches flipped={flipped} />}
+          {overlays.trenches && <WorldGround flipped={flipped} />}
           {overlays.trenches && <WorldTrenchesBank flipped={flipped} />}
           {overlays.trenches && (
             <BoardCraters view={overlays.trenches} flipped={flipped} />
