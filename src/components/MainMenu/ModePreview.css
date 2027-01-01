@@ -7,6 +7,8 @@
   min-width: 0;
   aspect-ratio: 2 / 1;
   overflow: hidden;
+  /* A card out of sight is neither drawn nor moved */
+  content-visibility: auto;
   border: 3px solid var(--plum-ink);
   border-radius: 12px;
   background:

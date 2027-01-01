@@ -59,6 +59,8 @@ export function useParticleCanvas(
     let groundCheckedAt = -Infinity;
     // An empty canvas left untouched costs the browser nothing to show
     let blank = true;
+    // With nothing to draw it is a single pixel, so it holds no memory either
+    let empty = false;
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio, 1.5);
       w = canvas.clientWidth;
@@ -68,8 +70,8 @@ export function useParticleCanvas(
         [sprites, spriteCtx],
       ] as const) {
         if (!c || !c2d) continue;
-        c.width = w * dpr;
-        c.height = h * dpr;
+        c.width = empty ? 1 : w * dpr;
+        c.height = empty ? 1 : h * dpr;
         c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       blank = true;
@@ -84,6 +86,13 @@ export function useParticleCanvas(
       if (unhurried && now - last < unhurried - 2) {
         frame = requestAnimationFrame(tick);
         return;
+      }
+      const idle =
+        !presetsRef.current[themeRef.current] &&
+        particlesRef.current.length === 0;
+      if (idle !== empty) {
+        empty = idle;
+        resize();
       }
       const dt = Math.min(MAX_DT, (now - last) / 1000);
       last = now;
