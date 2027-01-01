@@ -1,3 +1,14 @@
+/**
+ * The band round the shadow, in Schwarzschild radii, where light that has
+ * looped the hole piles up in rings thinner than a pixel. It is drawn unrolled,
+ * angle across and radius up, with many rows to each pixel of the screen.
+ */
+export const BAND = { inner: 2.45, outer: 3.3 };
+const BAND_GLSL = `
+const float BAND_INNER = ${BAND.inner.toFixed(2)};
+const float BAND_OUTER = ${BAND.outer.toFixed(2)};
+const float TAU = 6.2831853;`;
+
 /** One triangle over the whole canvas */
 export const COVER = `#version 300 es
 void main() {
@@ -16,6 +27,9 @@ export const TRACE = `#version 300 es
 precision highp float;
 uniform vec2 uCentre;
 uniform float uPixelsPerRadius;
+/** The size of the unrolled band when that is being traced, or else nothing */
+uniform vec2 uBandSize;
+${BAND_GLSL}
 layout(location = 0) out vec4 firstTwo;
 layout(location = 1) out vec4 thirdAndLeaving;
 
@@ -32,7 +46,13 @@ vec2 folded(vec3 d) {
 }
 
 void main() {
+  bool band = uBandSize.x > 0.0;
   vec2 screen = (gl_FragCoord.xy - uCentre) / uPixelsPerRadius;
+  if (band) {
+    vec2 at = gl_FragCoord.xy / uBandSize;
+    screen = mix(BAND_INNER, BAND_OUTER, at.y) * vec2(cos(at.x * TAU), sin(at.x * TAU));
+  }
+  float stride = band ? 0.5 : 1.0;
   float c = cos(ROLL), s = sin(ROLL);
   screen = mat2(c, s, -s, c) * screen;
 
@@ -47,11 +67,11 @@ void main() {
   int found = 0;
   bool captured = false;
 
-  for (int i = 0; i < 420; i++) {
+  for (int i = 0; i < 840; i++) {
     float r = length(pos);
     if (r < 1.0) { captured = true; break; }
     if (r > CAMERA_DISTANCE * 1.2 && dot(pos, dir) > 0.0) break;
-    float dt = clamp(0.07 * (r - 0.6), 0.015, 1.6);
+    float dt = stride * clamp(0.07 * (r - 0.6), 0.015, 1.6);
     vec3 pull = -1.5 * h2 * pos / pow(r, 5.0);
     vec3 half_ = dir + pull * dt * 0.5;
     vec3 next = pos + half_ * dt;
@@ -71,14 +91,17 @@ export const LIGHT = `#version 300 es
 precision highp float;
 uniform sampler2D uFirstTwo;
 uniform sampler2D uThirdAndLeaving;
+uniform sampler2D uBand;
+/** Nothing while the band itself is being lit */
+uniform float uPixelsPerRadius;
+uniform vec2 uCentre;
 uniform float uTime;
 out vec4 colour;
-
-const float TAU = 6.2831853;
+${BAND_GLSL}
 const float INNER = 2.6;
 const float OUTER = 14.0;
 /** How long the gas shears before a fresh pattern has taken its place */
-const float SHEAR_SECONDS = 16.0;
+const float SHEAR_SECONDS = 9.0;
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -103,7 +126,7 @@ float ringNoise(vec2 p, float cells) {
 
 float gas(float r, float angle, float seed) {
   float turn = angle / TAU;
-  float cloud = 0.0, weight = 0.5, across = 1.6, around = 5.0;
+  float cloud = 0.0, weight = 0.5, across = 1.6, around = 7.0;
   for (int i = 0; i < 5; i++) {
     cloud += weight * ringNoise(vec2(r * across + seed, turn * around), around);
     weight *= 0.55;
@@ -111,6 +134,23 @@ float gas(float r, float angle, float seed) {
     around *= 2.0;
   }
   return cloud;
+}
+
+/** How fast the gas goes round, in radians a second: fastest close in */
+float spinAt(float r) { return 6.5 * pow(r, -1.5); }
+
+/** Knots of hotter gas, each going round on its own orbit and trailing a tail */
+float knots(float r, float angle) {
+  float sum = 0.0;
+  for (int i = 0; i < 6; i++) {
+    float n = float(i);
+    float orbit = 3.3 + n * 1.15;
+    float behind = mod(angle + spinAt(orbit) * uTime + n * 2.4, TAU);
+    float off = (r - orbit - 0.12 * sin(behind * 2.0)) / (0.16 + 0.035 * n);
+    float tail = exp(-behind * 1.5) * smoothstep(0.0, 0.1, behind);
+    sum += exp(-off * off) * tail * (0.75 + 0.25 * sin(uTime * 0.7 + n * 1.9));
+  }
+  return sum;
 }
 
 vec3 glowAt(float heat) {
@@ -130,7 +170,7 @@ vec4 disc(vec2 at) {
   float r = length(at);
   if (r < INNER || r > OUTER) return vec4(0.0);
   float angle = atan(at.y, at.x);
-  float spin = 3.2 * pow(r, -1.5);
+  float spin = spinAt(r);
 
   // Two patterns take turns, each fading out before it has sheared to threads
   float phase = fract(uTime / SHEAR_SECONDS);
@@ -140,7 +180,8 @@ vec4 disc(vec2 at) {
   float share = abs(phase * 2.0 - 1.0);
   float cloud = mix(one, two, share);
   cloud = (cloud - 0.48) / sqrt(share * share + (1.0 - share) * (1.0 - share)) + 0.5;
-  float wisps = smoothstep(0.3, 0.8, cloud);
+  float hot = knots(r, angle);
+  float wisps = min(1.4, smoothstep(0.3, 0.8, cloud) + 0.7 * hot);
 
   float rim = smoothstep(INNER, INNER + 0.7, r);
   float thinning = pow(1.0 - smoothstep(INNER + 1.0, OUTER, r), 1.5);
@@ -155,6 +196,7 @@ vec4 disc(vec2 at) {
 
   float heat = 1.12 * pow(INNER / r, 0.75) * shift * mix(0.6, 1.15, wisps);
   float power = 2.1 * pow(INNER / r, 1.1) * pow(shift, 2.6);
+  power *= 1.0 + 1.3 * hot;
   return vec4(glowAt(heat) * power * density, clamp(density * 1.15, 0.0, 0.97));
 }
 
@@ -194,7 +236,26 @@ vec3 sky(vec3 dir) {
   return light + haze * mix(vec3(0.03, 0.01, 0.006), vec3(0.018, 0.016, 0.028), dust);
 }
 
-void main() {
+/** What one pixel takes in of the unrolled band: every row it covers, the middle ones most */
+vec3 bandLight(vec2 out_) {
+  float turn = atan(out_.y, out_.x) / TAU;
+  float pixel = 1.0 / (uPixelsPerRadius * (BAND_OUTER - BAND_INNER));
+  float row = (length(out_) - BAND_INNER) / (BAND_OUTER - BAND_INNER);
+  float beside = 0.25 / (TAU * length(out_) * uPixelsPerRadius);
+  vec3 sum = vec3(0.0);
+  float weights = 0.0;
+  for (int i = -7; i <= 7; i++) {
+    float off = float(i) / 8.0;
+    float weight = 1.0 - abs(off);
+    float y = row + off * pixel;
+    sum += weight * 0.5 *
+      (textureLod(uBand, vec2(turn - beside, y), 0.0).rgb + textureLod(uBand, vec2(turn + beside, y), 0.0).rgb);
+    weights += weight;
+  }
+  return sum / weights;
+}
+
+vec3 pathLight() {
   ivec2 at = ivec2(gl_FragCoord.xy);
   vec4 firstTwo = texelFetch(uFirstTwo, at, 0);
   vec4 third = texelFetch(uThirdAndLeaving, at, 0);
@@ -206,7 +267,28 @@ void main() {
     light += through * d.rgb;
     through *= 1.0 - d.a;
   }
-  if (third.z < 2.0) light += through * sky(unfolded(third.zw));
+  if (third.z < 2.0) {
+    // The whole sky wheels slowly by, its stars sliding round the hole as they pass behind it
+    float turn = uTime * 0.012;
+    vec3 dir = unfolded(third.zw);
+    dir.xz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * dir.xz;
+    light += through * sky(dir);
+  }
+  return light;
+}
+
+void main() {
+  float share = 0.0;
+  vec2 out_ = vec2(0.0);
+  if (uPixelsPerRadius > 0.0) {
+    out_ = (gl_FragCoord.xy - uCentre) / uPixelsPerRadius;
+    float away = length(out_);
+    share = smoothstep(BAND_INNER + 0.03, BAND_INNER + 0.1, away) *
+      (1.0 - smoothstep(BAND_OUTER - 0.25, BAND_OUTER - 0.05, away));
+  }
+  vec3 light = vec3(0.0);
+  if (share < 1.0) light += (1.0 - share) * pathLight();
+  if (share > 0.0) light += share * bandLight(out_);
   colour = vec4(light, 1.0);
 }`;
 

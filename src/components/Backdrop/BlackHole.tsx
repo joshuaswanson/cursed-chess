@@ -1,9 +1,12 @@
 import { useEffect, useRef } from "react";
-import { COVER, DEVELOP, LIGHT, TRACE } from "./blackHoleShaders";
+import { BAND, COVER, DEVELOP, LIGHT, TRACE } from "./blackHoleShaders";
 
 const MAX_DPR = 1.5;
 const MAX_PIXELS = 1_600_000;
 const SETTLE_MS = 160;
+/** How finely the unrolled band of rings is sampled, for each pixel it covers on the screen */
+const BAND_ROWS_PER_PIXEL = 6;
+const BAND_COLUMNS_PER_PIXEL = 2.5;
 /** The shadow's radius, in Schwarzschild radii */
 const SHADOW_RADII = 2.6;
 
@@ -45,16 +48,29 @@ function blackHole(canvas: HTMLCanvasElement) {
 
   let paths: WebGLTexture[] = [];
   let lit: WebGLTexture | null = null;
+  let bandPaths: WebGLTexture[] = [];
+  let band: WebGLTexture | null = null;
+  let bandSize = [1, 1];
+  let pixelsPerRadius = 0;
+  let centre = [0, 0];
   const pathsTarget = gl.createFramebuffer();
   const litTarget = gl.createFramebuffer();
+  const bandPathsTarget = gl.createFramebuffer();
+  const bandTarget = gl.createFramebuffer();
 
-  const picture = (format: number, levels: number) => {
+  const picture = (
+    format: number,
+    [width, height]: number[],
+    { levels = 1, smooth = false } = {},
+  ) => {
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texStorage2D(gl.TEXTURE_2D, levels, format, canvas.width, canvas.height);
-    const smooth = levels > 1;
+    gl.texStorage2D(gl.TEXTURE_2D, levels, format, width, height);
     for (const [name, value] of [
-      [gl.TEXTURE_MIN_FILTER, smooth ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST],
+      [
+        gl.TEXTURE_MIN_FILTER,
+        levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : smooth ? gl.LINEAR : gl.NEAREST,
+      ],
       [gl.TEXTURE_MAG_FILTER, smooth ? gl.LINEAR : gl.NEAREST],
       [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
       [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
@@ -74,12 +90,39 @@ function blackHole(canvas: HTMLCanvasElement) {
   const cover = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
   const uniform = (of: WebGLProgram, name: string) =>
     gl.getUniformLocation(of, name);
-  const uTime = uniform(light, "uTime");
   const uSize = uniform(develop, "uSize");
+  const lightAt = {
+    time: uniform(light, "uTime"),
+    centre: uniform(light, "uCentre"),
+    pixelsPerRadius: uniform(light, "uPixelsPerRadius"),
+  };
   gl.useProgram(light);
-  ["uFirstTwo", "uThirdAndLeaving"].forEach((name, unit) =>
+  ["uFirstTwo", "uThirdAndLeaving", "uBand"].forEach((name, unit) =>
     gl.uniform1i(uniform(light, name), unit),
   );
+
+  const tracePaths = (
+    target: WebGLFramebuffer,
+    format: number,
+    size: number[],
+    bandBeingTraced: number[],
+  ) => {
+    const made = [0, 1].map(() => picture(format, size));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    made.forEach((texture, slot) => attach(slot, texture));
+    gl.drawBuffers(made.map((_, slot) => gl.COLOR_ATTACHMENT0 + slot));
+    gl.viewport(0, 0, size[0], size[1]);
+    gl.useProgram(trace);
+    gl.uniform2f(uniform(trace, "uCentre"), centre[0], centre[1]);
+    gl.uniform1f(uniform(trace, "uPixelsPerRadius"), pixelsPerRadius);
+    gl.uniform2f(
+      uniform(trace, "uBandSize"),
+      bandBeingTraced[0],
+      bandBeingTraced[1],
+    );
+    cover();
+    return made;
+  };
 
   const resize = (w: number, h: number) => {
     const scale = Math.min(
@@ -89,47 +132,57 @@ function blackHole(canvas: HTMLCanvasElement) {
     );
     canvas.width = Math.max(1, Math.round(w * scale));
     canvas.height = Math.max(1, Math.round(h * scale));
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    const size = [canvas.width, canvas.height];
 
-    for (const old of [...paths, lit]) gl.deleteTexture(old);
+    for (const old of [...paths, ...bandPaths, lit, band]) {
+      gl.deleteTexture(old);
+    }
     gl.activeTexture(gl.TEXTURE0);
-    paths = [0, 1].map(() => picture(gl.RGBA32F, 1));
-    gl.bindFramebuffer(gl.FRAMEBUFFER, pathsTarget);
-    paths.forEach((texture, slot) => attach(slot, texture));
-    gl.drawBuffers(paths.map((_, slot) => gl.COLOR_ATTACHMENT0 + slot));
-
     const at = framing(w, h);
-    gl.useProgram(trace);
-    gl.uniform2f(
-      uniform(trace, "uCentre"),
-      at.x * canvas.width,
-      (1 - at.y) * canvas.height,
-    );
-    gl.uniform1f(
-      uniform(trace, "uPixelsPerRadius"),
-      (at.shadow * scale) / SHADOW_RADII,
-    );
-    cover();
+    centre = [at.x * size[0], (1 - at.y) * size[1]];
+    pixelsPerRadius = (at.shadow * scale) / SHADOW_RADII;
+    bandSize = [
+      2 * Math.PI * BAND.outer * BAND_COLUMNS_PER_PIXEL,
+      (BAND.outer - BAND.inner) * BAND_ROWS_PER_PIXEL,
+    ].map((perRadius) => Math.ceil(perRadius * pixelsPerRadius));
+    paths = tracePaths(pathsTarget, gl.RGBA32F, size, [0, 0]);
+    bandPaths = tracePaths(bandPathsTarget, gl.RGBA16F, bandSize, bandSize);
 
-    const levels =
-      1 + Math.floor(Math.log2(Math.max(canvas.width, canvas.height)));
-    lit = picture(gl.RGBA16F, levels);
+    band = picture(gl.RGBA16F, bandSize, { smooth: true });
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bandTarget);
+    attach(0, band);
+
+    const levels = 1 + Math.floor(Math.log2(Math.max(...size)));
+    lit = picture(gl.RGBA16F, size, { levels, smooth: true });
     gl.bindFramebuffer(gl.FRAMEBUFFER, litTarget);
     attach(0, lit);
   };
 
-  const draw = (seconds: number) => {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, litTarget);
-    gl.useProgram(light);
-    gl.uniform1f(uTime, seconds);
-    paths.forEach((texture, unit) => {
+  const bind = (textures: (WebGLTexture | null)[]) =>
+    textures.forEach((texture, unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, texture);
     });
+
+  const draw = (seconds: number) => {
+    gl.useProgram(light);
+    gl.uniform1f(lightAt.time, seconds);
+    gl.uniform2f(lightAt.centre, centre[0], centre[1]);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bandTarget);
+    gl.viewport(0, 0, bandSize[0], bandSize[1]);
+    gl.uniform1f(lightAt.pixelsPerRadius, 0);
+    bind([...bandPaths, null]);
     cover();
 
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, lit);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, litTarget);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform1f(lightAt.pixelsPerRadius, pixelsPerRadius);
+    bind([...paths, band]);
+    cover();
+
+    bind([lit]);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.useProgram(develop);
