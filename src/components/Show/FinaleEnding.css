@@ -323,7 +323,7 @@
 }
 
 .app.is-finale .hud-card,
-.app.is-finale .hud-pause {
+.app.is-finale .hud-buttons {
   animation: unease-twitch 2.6s steps(1) infinite;
 }
 

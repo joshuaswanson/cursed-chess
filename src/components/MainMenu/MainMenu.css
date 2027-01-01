@@ -220,6 +220,7 @@
 }
 
 .menu-mode {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -270,6 +271,46 @@
 .menu-mode:active {
   translate: 2px 3px;
   box-shadow: 2px 2px 0 var(--plum-ink);
+}
+
+/* Stamped across the corner of whatever has been won */
+.menu-beaten {
+  position: absolute;
+  top: 24px;
+  right: 22px;
+  rotate: 9deg;
+  padding: 6px 13px 5px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--plum-ink);
+  background: var(--mint);
+  border: 3px solid var(--plum-ink);
+  border-radius: 8px;
+  box-shadow: 3px 4px 0 var(--plum-ink);
+}
+
+/* The story's card, with a button on it to begin again once there is a story to go back to */
+.menu-story {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.menu-start-over {
+  position: absolute;
+  top: 24px;
+  left: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.menu-start-over .icon {
+  width: 15px;
+  height: 15px;
 }
 
 /* A mode that is on its way: dimmed, and stamped to say so */
@@ -366,12 +407,19 @@
     will-change: transform, opacity;
   }
 
-  .menu-mode {
+  .menu-mode,
+  .menu-story {
     --deal-x: 0px;
     --deal-tilt: 0deg;
     animation: menu-deal linear both;
     animation-timeline: view();
     will-change: transform, opacity;
+  }
+
+  /* The story's card is dealt together with the button on it */
+  .menu-story > .menu-mode {
+    animation: none;
+    will-change: auto;
   }
 
   /* Dealt in from the side its column is on */

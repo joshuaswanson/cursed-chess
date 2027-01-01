@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import {
   useGameStore,
   GAME_MODES,
@@ -13,7 +13,7 @@ import { pieceImage } from "../../utils/pieceImages";
 import { sfx } from "../../audio/sfx";
 import { t } from "../../i18n";
 import "./Hud.css";
-import { PauseIcon } from "./icons";
+import { MuteIcon, PauseIcon, SoundIcon } from "./icons";
 import { ChessbotCorner } from "../Chessbot/ChessbotCorner";
 import { DeleteBar } from "../DevNote/DeleteBar";
 
@@ -215,18 +215,26 @@ function MoveClock() {
   );
 }
 
-/** Brings up the pause screen, the same as the logo and the Escape key */
-export function PauseButton({ className = "" }: { className?: string }) {
+/** The pause screen, the same as the logo and the Escape key bring up, and the sound */
+export function HudButtons({ className = "" }: { className?: string }) {
   const { togglePause } = useGameStore.getState();
+  const soundOn = useSyncExternalStore(sfx.subscribe, sfx.isEnabled);
   return (
-    <button
-      type="button"
-      className={`hud-pause ${className}`}
-      onClick={togglePause}
-    >
-      <PauseIcon />
-      {t("Pause")}
-    </button>
+    <div className={`hud-buttons ${className}`}>
+      <button
+        type="button"
+        className="hud-button hud-sound"
+        aria-label={t("Sound")}
+        aria-pressed={soundOn}
+        onClick={() => sfx.setEnabled(!soundOn)}
+      >
+        {soundOn ? <SoundIcon /> : <MuteIcon />}
+      </button>
+      <button type="button" className="hud-button" onClick={togglePause}>
+        <PauseIcon />
+        {t("Pause")}
+      </button>
+    </div>
   );
 }
 
@@ -268,7 +276,7 @@ export function Hud() {
       <Scoreboard />
       <NowPlaying />
       <MoveClock />
-      <PauseButton />
+      <HudButtons />
       {deleting && <DeleteBar />}
     </aside>
   );

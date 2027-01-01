@@ -275,8 +275,13 @@
   opacity: 0.85;
 }
 
-.hud-pause {
+.hud-buttons {
   align-self: flex-start;
+  display: flex;
+  gap: 10px;
+}
+
+.hud-button {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -296,16 +301,24 @@
     background-color 0.15s;
 }
 
-.hud-pause:hover {
+.hud-sound {
+  padding-inline: 11px;
+}
+
+.hud-sound[aria-pressed="false"] {
+  opacity: 0.75;
+}
+
+.hud-button:hover {
   background: var(--accent);
 }
 
-.hud-pause:active {
+.hud-button:active {
   translate: 2px 3px;
   box-shadow: 2px 2px 0 var(--ink);
 }
 
-.hud-pause .icon {
+.hud-button .icon {
   width: 16px;
   height: 16px;
 }
@@ -456,7 +469,7 @@
     order: -1;
   }
 
-  .hud > .hud-pause {
+  .hud > .hud-buttons {
     display: none;
   }
 
@@ -476,7 +489,7 @@
     display: none;
   }
 
-  .hud-pause {
+  .hud-button {
     min-height: 40px;
   }
 
@@ -492,5 +505,9 @@
   /* The deletion's own bar takes its place in the final battle */
   .is-finale .now-playing {
     display: none;
+  }
+
+  .now-title {
+    font-size: 14px;
   }
 }

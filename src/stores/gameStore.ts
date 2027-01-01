@@ -12,6 +12,12 @@ import type { Board, SquareIndex, Move, MoveRecord, Piece } from "../engine";
 import { PluginManager } from "../plugins/manager";
 import { GAME_MODES, HEX_MORPH_DONE_MS, MODE_CARD_MS } from "../modes";
 import type { GameMode } from "../modes";
+import {
+  forgetStory,
+  markBeaten,
+  saveStory,
+  savedStory,
+} from "../utils/progress";
 
 export { GAME_MODES };
 export type { GameMode };
@@ -390,8 +396,10 @@ export interface GameStore {
   switchMode: (index?: number) => void;
   /** Leave whatever is being played for the main menu */
   openMenu: () => void;
-  /** From the main menu: the whole adventure again, from the plain chess site on */
+  /** From the main menu: the adventure from the plain chess site on */
   startAdventure: () => void;
+  /** The adventure from the mode it had reached when it was last left, or from the start */
+  continueAdventure: () => void;
   /** Leaves the plain site at once for the adventure's first mode */
   skipIntro: () => void;
   /** From the main menu: one mode, played by itself */
@@ -619,6 +627,8 @@ function startFinaleEnding(): void {
   const set = useGameStore.setState;
   if (useGameStore.getState().finaleStage !== "battle") return;
   cancelScheduled();
+  markBeaten("story");
+  forgetStory();
   set({
     finaleStage: "deleting",
     ...CLEARED_SELECTION,
@@ -1406,7 +1416,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
       startFinaleEnding();
       return;
     }
-    const { scoreWhite, scoreBlack } = get();
+    const { scoreWhite, scoreBlack, net, seat, currentModeIndex } = get();
+    if (!net && winner === seat && currentModeIndex >= 0) {
+      markBeaten(GAME_MODES[currentModeIndex].theme);
+    }
     set({
       scoreWhite: scoreWhite + (winner === Color.White ? 1 : 0),
       scoreBlack: scoreBlack + (winner === Color.Black ? 1 : 0),
@@ -1815,6 +1828,19 @@ export const useGameStore = create<GameStore>((set, get) => ({
   // The adventure begins where it always does: on a plain chess site
   startAdventure: () => get().newGame(),
 
+  continueAdventure: () => {
+    const save = savedStory();
+    const index = GAME_MODES.findIndex((mode) => mode.theme === save?.mode);
+    get().newGame();
+    if (!save || index < 0) return;
+    set({
+      cursed: true,
+      scoreWhite: save.scoreWhite,
+      scoreBlack: save.scoreBlack,
+    });
+    get().switchMode(index);
+  },
+
   skipIntro: () => {
     get().newGame();
     set({ cursed: true });
@@ -1843,6 +1869,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     cancelScheduled();
     modeStartPly = get().moveHistory.length;
+    if (get().playMode === "adventure" && !get().net) {
+      const { scoreWhite, scoreBlack } = get();
+      saveStory({ mode: mode.theme, scoreWhite, scoreBlack });
+    }
 
     // Surviving pieces carry over between the square and hex boards
     const armies = isHexMode && hexGame ? hexGame.armies() : game.armies();

@@ -37,7 +37,7 @@ export function DeleteBar() {
         </span>
         <span className="dev-note-from">
           <b>Stephen</b>
-          <small>Site Support</small>
+          <small>{t("Site Support")}</small>
         </span>
         <span className="delete-percent">{percent}%</span>
       </div>

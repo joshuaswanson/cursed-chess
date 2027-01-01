@@ -14,6 +14,10 @@ export const de: Record<string, string> = {
   "Leave game": "Spiel verlassen",
   "Main menu": "Hauptmenü",
   "Space or Esc to go back": "Leertaste oder Esc zum Zurückkehren",
+  Beaten: "Besiegt",
+  "Continue: {mode}": "Weiter: {mode}",
+  "Start over": "Neu anfangen",
+  Advance: "Vorrücken",
   "Made by": "Gemacht von",
   "Story Mode": "Story-Modus",
   "Battle Chessbot across all {n} game modes!":

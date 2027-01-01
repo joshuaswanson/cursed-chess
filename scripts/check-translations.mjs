@@ -110,6 +110,19 @@ const STRING = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g;
 const CALL = /\bt\(\s*("(?:[^"\\\n]|\\.)*")/g;
 const TIP = /\btip="([^"]*)"/g;
 
+/** Words sitting in the markup by themselves, which never reach `t()` */
+const BARE =
+  /(?<![=\w])>\s*([A-Z][A-Za-z',.!? ]{2,}?)\s*<\/|\b(?:aria-label|title|placeholder|alt)="([A-Z][^"]+)"/g;
+const NAMES = new Set([
+  "Stephen",
+  "Chessbot",
+  "Joshua Swanson",
+  "Cursed Chess",
+  "Singularity Chess",
+  "CURSED",
+  "CHESS",
+]);
+
 const files = sourceFiles(src);
 const code = new Map(files.map((f) => [f, readFileSync(f, "utf8")]));
 const needed = new Map();
@@ -170,6 +183,18 @@ for (const [language, keys] of Object.entries(dictionaries)) {
     [...keys].filter((key) => !needed.has(key)).map((k) => JSON.stringify(k)),
   );
 }
+
+report(
+  "Text written straight into the markup instead of through t()",
+  [...code].flatMap(([file, text]) =>
+    file.endsWith(".tsx")
+      ? [...text.matchAll(BARE)]
+          .map(([, words, attribute]) => words ?? attribute)
+          .filter((words) => !NAMES.has(words))
+          .map((words) => `${JSON.stringify(words)}  (${relative(root, file)})`)
+      : [],
+  ),
+);
 
 if (problems > 0) process.exit(1);
 console.log(

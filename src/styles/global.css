@@ -169,7 +169,7 @@ button {
   --square-size: clamp(34px, min(calc((100vh - 308px) / 8), 7.6vw), 86px);
 }
 
-.topbar .topbar-pause {
+.topbar .topbar-buttons {
   display: none;
 }
 
@@ -208,10 +208,16 @@ button {
   }
 
   .topbar {
+    gap: 10px;
     padding: calc(8px + env(safe-area-inset-top)) 12px 4px;
   }
 
-  .topbar .topbar-pause {
+  /* As wide as the buttons beside it leave room for */
+  .topbar .logo {
+    font-size: min(28px, calc((100vw - 186px) / 7.6));
+  }
+
+  .topbar .topbar-buttons {
     display: flex;
     pointer-events: auto;
   }

@@ -35,7 +35,7 @@ function goTo(place: string): void {
     (mode) => !mode.finale && slug(mode.name) === place,
   );
   if (place === STORY) {
-    s.startAdventure();
+    s.continueAdventure();
     return;
   }
   if (!s.menuOpen) s.openMenu();
@@ -44,8 +44,17 @@ function goTo(place: string): void {
 
 const placeInAddress = () => decodeURIComponent(location.hash.slice(1));
 
-/** Called before the first drawing, so the page never shows another place on its way to this one */
-export const goToAddress = () => goTo(placeInAddress());
+const goToAddress = () => goTo(placeInAddress());
+
+/**
+ * Called before the first drawing, so the page never shows another place on
+ * its way to this one. The store starts out at the story's beginning, which
+ * may not be where the story was left.
+ */
+export function startAtAddress(): void {
+  if (placeInAddress() === STORY) useGameStore.getState().continueAdventure();
+  else goToAddress();
+}
 
 /** Keeps the address in step with the menu and the mode being played, so either can be linked to */
 export function useAddress(): void {

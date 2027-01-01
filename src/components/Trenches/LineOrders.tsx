@@ -1,6 +1,7 @@
 import { useGameStore } from "../../stores/gameStore";
 import type { TrenchView } from "../../plugins/trenches";
 import { sfx } from "../../audio/sfx";
+import { t } from "../../i18n";
 import "./Trenches.css";
 
 /**
@@ -27,13 +28,13 @@ export function LineOrders({
           key={line.rank}
           type="button"
           className="line-order advance"
-          aria-label="Advance"
+          aria-label={t("Advance")}
           style={{ top: `${(rowOf(line.rank) + 0.5) * 12.5}%` }}
           onClick={() => {
             if (trenchAdvance(line.rank)) sfx.whistle(true);
           }}
         >
-          <span className="line-order-word">Advance</span>
+          <span className="line-order-word">{t("Advance")}</span>
           <svg className="line-order-arrow" viewBox="0 0 24 24" aria-hidden>
             <path d="M5 12 L12 5 L19 12 M5 20 L12 13 L19 20" />
           </svg>
@@ -51,7 +52,7 @@ export function LineOrders({
             if (trenchAdvanceMan(picked)) sfx.whistle(true);
           }}
         >
-          Advance
+          {t("Advance")}
         </button>
       )}
     </div>

@@ -11,7 +11,8 @@ import { Logo } from "../Logo/Logo";
 import { Lobby } from "./Lobby";
 import { onlineModeIndexes } from "../../net/onlineModes";
 import { t } from "../../i18n";
-import { GearIcon } from "../Hud/icons";
+import { GearIcon, RestartIcon } from "../Hud/icons";
+import { beaten, savedStory } from "../../utils/progress";
 import { SettingsDialog } from "../Settings/Settings";
 import "./MainMenu.css";
 
@@ -25,6 +26,7 @@ function ModeCard({
   title,
   tagline,
   colors,
+  beaten = false,
   onPlay,
   children,
 }: {
@@ -32,6 +34,8 @@ function ModeCard({
   tagline: string;
   /** The two colours its card and scene are washed in */
   colors: [string, string];
+  /** Stamped on the cards of whatever has been won */
+  beaten?: boolean;
   onPlay: () => void;
   /** Its little scene */
   children: ReactNode;
@@ -57,6 +61,7 @@ function ModeCard({
       onClick={onPlay}
     >
       {children}
+      {beaten && <span className="menu-beaten">{t("Beaten")}</span>}
       <span className="menu-mode-text">
         <span className="menu-mode-title">{title}</span>
         <span className="menu-mode-tagline">{tagline}</span>
@@ -78,8 +83,12 @@ export function MainMenu() {
   const link = useGameStore((s) => s.net);
   const lobbyOpen = useGameStore((s) => s.lobbyOpen);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const { startAdventure, startSingle } = useGameStore.getState();
+  const { startAdventure, continueAdventure, startSingle } =
+    useGameStore.getState();
   if (!open) return null;
+  const won = beaten();
+  const save = savedStory();
+  const reached = GAME_MODES.find((mode) => mode.theme === save?.mode);
   /** A card for every mode that is, or is not, still in beta */
   const modeCards = (beta: boolean) =>
     GAME_MODES.flatMap((mode, i) => {
@@ -91,6 +100,7 @@ export function MainMenu() {
           title={t(theme.title)}
           tagline={t(theme.catchphrase)}
           colors={[theme.sky[1], theme.accent]}
+          beaten={won.includes(theme.id)}
           onPlay={() => startSingle(i)}
         >
           <ModePreview theme={theme.id} />
@@ -147,16 +157,35 @@ export function MainMenu() {
           <div className="menu-list">
             {/* The two ways to play everything, on a row of their own */}
             <div className="menu-featured">
-              <ModeCard
-                title={t("Story Mode")}
-                tagline={t("Battle Chessbot across all {n} game modes!", {
-                  n: STORY_MODES,
-                })}
-                colors={["#6a1fd6", "#ff2e88"]}
-                onPlay={startAdventure}
-              >
-                <AdventurePreview />
-              </ModeCard>
+              <div className="menu-story">
+                <ModeCard
+                  title={t("Story Mode")}
+                  tagline={
+                    reached
+                      ? t("Continue: {mode}", {
+                          mode: t(THEMES[reached.theme].title),
+                        })
+                      : t("Battle Chessbot across all {n} game modes!", {
+                          n: STORY_MODES,
+                        })
+                  }
+                  colors={["#6a1fd6", "#ff2e88"]}
+                  beaten={won.includes("story")}
+                  onPlay={continueAdventure}
+                >
+                  <AdventurePreview />
+                </ModeCard>
+                {reached && (
+                  <button
+                    type="button"
+                    className="menu-credit menu-start-over"
+                    onClick={startAdventure}
+                  >
+                    <RestartIcon />
+                    {t("Start over")}
+                  </button>
+                )}
+              </div>
               <ModeCard
                 title={t("Multiplayer")}
                 tagline={t("Curse your friends!")}
