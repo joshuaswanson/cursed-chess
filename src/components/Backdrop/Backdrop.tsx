@@ -11,7 +11,7 @@ import { MudField } from "./MudField";
 import { Factory } from "./Factory";
 import { StormSky } from "./StormSky";
 import { Corrupted } from "./Corrupted";
-import { WarpedSpace } from "./WarpedSpace";
+import { BlackHole } from "./BlackHole";
 import { Garden } from "./Garden";
 import "./Backdrop.css";
 
@@ -174,7 +174,7 @@ function Scene({ theme }: { theme: ThemeId }) {
     case "finale":
       return <Corrupted />;
     case "singularity":
-      return <WarpedSpace />;
+      return <BlackHole />;
     case "snail":
       return <Garden />;
     default:
