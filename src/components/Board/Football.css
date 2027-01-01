@@ -758,3 +758,14 @@
     translate: 0 70%;
   }
 }
+
+/* Beside the pitch, not over it, on a phone on its side */
+@media (max-height: 500px) and (orientation: landscape) {
+  .commentary {
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    max-width: 40vw;
+    translate: none;
+    font-size: 13px;
+  }
+}

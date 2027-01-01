@@ -87,6 +87,18 @@ body {
   min-height: 100%;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  /* No zooming in on a double tap, which is only two quick moves */
+  touch-action: manipulation;
+}
+
+img {
+  -webkit-touch-callout: none;
+}
+
 body {
   font-family: var(--font-ui);
   background: var(--plum-ink);
@@ -157,19 +169,119 @@ button {
   --square-size: clamp(34px, min(calc((100vh - 308px) / 8), 7.6vw), 86px);
 }
 
-/* Phones: the board fills the width of the screen and everything stacks under it */
+.topbar .topbar-pause {
+  display: none;
+}
+
+/* Phones held upright: the board is as wide as the screen, or smaller where that
+   lets the panel fit under it too. --beside is the height everything but the
+   squares takes up, and --board-span how many squares wide the board is with
+   whoever stands at its left side. */
 @media (max-width: 600px) {
   :root .app[data-theme] {
-    --square-size: calc((100vw - 48px) / 8);
+    --beside: 262px;
+    --board-span: 8;
+    --board-gutter: 0px;
+    --square-size: min(
+      calc((100vw - 48px) / var(--board-span)),
+      max(34px, calc((100svh - var(--beside)) / 8))
+    );
+  }
+
+  :root .app.is-finale {
+    --beside: 350px;
+  }
+
+  :root .app[data-theme="clash"] {
+    --beside: 412px;
+  }
+
+  :root .app[data-theme="trenches"] {
+    --beside: 312px;
+  }
+
+  /* Room for the kings at the side of the board, and for the orders to each trench */
+  :root .app:is([data-theme="fifa"], [data-theme="tug"], [data-theme="hill"]),
+  :root .app[data-theme="trenches"] {
+    --board-span: 8.8;
+    --board-gutter: calc(var(--square-size) - 10px);
   }
 
   .topbar {
-    padding: 10px 12px 2px;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 4px;
+  }
+
+  .topbar .topbar-pause {
+    display: flex;
+    pointer-events: auto;
   }
 
   .stage {
+    align-content: start;
+    gap: 12px;
+    padding: 4px 8px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .board-container {
+    display: grid;
+    justify-items: center;
+  }
+
+  .board-stack {
+    margin-left: var(--board-gutter);
+  }
+}
+
+/* Phones on their side: the board is as tall as the screen, with the panel
+   beside it and any hand of cards on its other side */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root .app[data-theme] {
+    --board-gutter: 0px;
+    --square-size: calc((100svh - 46px) / 8);
+  }
+
+  :root .app[data-theme="fifa"] {
+    --square-size: calc((100svh - 20px) / 9.5);
+  }
+
+  :root .app:is([data-theme="fifa"], [data-theme="tug"], [data-theme="hill"]),
+  :root .app[data-theme="trenches"] {
+    --board-gutter: calc(var(--square-size) - 10px);
+  }
+
+  :root .app.is-boring {
+    --square-size: calc((100svh - 80px) / 8);
+  }
+
+  .app.is-cursed {
+    grid-template-rows: 1fr;
+    /* The fight's effects reach a little past the board, which is no reason to scroll */
+    overflow-y: clip;
+  }
+
+  .topbar {
+    display: none;
+  }
+
+  .app .stage {
+    grid-template-columns: auto minmax(0, 250px);
+    align-items: center;
     gap: 16px;
-    padding: 4px 8px 24px;
+    padding: 8px max(12px, env(safe-area-inset-right)) 8px
+      max(12px, env(safe-area-inset-left));
+  }
+
+  .board-container {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0 14px;
+  }
+
+  .board-stack {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-left: var(--board-gutter);
   }
 }
 

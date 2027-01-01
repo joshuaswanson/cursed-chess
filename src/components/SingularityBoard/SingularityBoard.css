@@ -138,6 +138,16 @@
   pointer-events: none;
 }
 
+/* Held by a finger, bigger and above it, with the square it will land on lit */
+.sing-piece-dragging.by-finger {
+  width: calc(var(--square-size) * 1.7);
+  translate: -50% -100%;
+}
+
+.sing-sq.under-finger {
+  filter: brightness(1.35);
+}
+
 .sing-burst {
   position: absolute;
   z-index: 200;
@@ -145,4 +155,9 @@
   aspect-ratio: 1;
   translate: -50% -50%;
   pointer-events: none;
+}
+
+/* A finger on the board drags a piece, not the page */
+.singularity-squares {
+  touch-action: none;
 }

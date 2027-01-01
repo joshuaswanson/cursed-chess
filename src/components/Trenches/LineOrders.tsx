@@ -27,12 +27,16 @@ export function LineOrders({
           key={line.rank}
           type="button"
           className="line-order advance"
+          aria-label="Advance"
           style={{ top: `${(rowOf(line.rank) + 0.5) * 12.5}%` }}
           onClick={() => {
             if (trenchAdvance(line.rank)) sfx.whistle(true);
           }}
         >
-          Advance
+          <span className="line-order-word">Advance</span>
+          <svg className="line-order-arrow" viewBox="0 0 24 24" aria-hidden>
+            <path d="M5 12 L12 5 L19 12 M5 20 L12 13 L19 20" />
+          </svg>
         </button>
       ))}
       {picked !== null && view.movable.includes(picked) && (

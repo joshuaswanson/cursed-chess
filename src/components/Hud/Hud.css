@@ -366,3 +366,131 @@
   pointer-events: none;
   opacity: 0.8;
 }
+
+/* On a phone the panel is down to the essentials, so it fits on the screen with the board */
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+  .hud {
+    gap: 8px;
+  }
+
+  .hud-card {
+    border-radius: 12px;
+    box-shadow: 3px 4px 0 var(--ink);
+  }
+
+  .scoreboard {
+    padding: 4px 10px;
+    rotate: none;
+  }
+
+  .score-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .score-value {
+    font-size: 24px;
+  }
+
+  .score-vs {
+    padding: 2px 6px;
+    font-size: 12px;
+  }
+
+  .now-playing {
+    padding: 3px 6px 3px 12px;
+  }
+
+  .now-kicker,
+  .now-tagline {
+    display: none;
+  }
+
+  .now-title {
+    margin: 0;
+    font-size: 18px;
+  }
+
+  .mode-ring {
+    width: 50px;
+    height: 50px;
+  }
+
+  .mode-ring-value {
+    font-size: 16px;
+  }
+
+  .mode-ring-turns small {
+    max-width: 36px;
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+
+  .move-clock {
+    min-height: 40px;
+    padding: 4px 12px;
+  }
+
+  .move-clock.is-idle {
+    display: none;
+  }
+
+  .clock-value {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .hud {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    max-width: none;
+  }
+
+  .hud > * {
+    grid-column: 1 / -1;
+  }
+
+  .move-clock {
+    order: -1;
+  }
+
+  .hud > .hud-pause {
+    display: none;
+  }
+
+  /* Chessbot sits beside the score and the mode, and talks over them */
+  .hud > .chessbot-dock {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+  }
+
+  .hud > .chessbot-dock ~ :is(.scoreboard, .now-playing) {
+    grid-column: 2;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .score-avatar {
+    display: none;
+  }
+
+  .hud-pause {
+    min-height: 40px;
+  }
+
+  .scoreboard,
+  .score-side {
+    gap: 5px;
+  }
+
+  .score-name {
+    font-size: 13px;
+  }
+
+  /* The deletion's own bar takes its place in the final battle */
+  .is-finale .now-playing {
+    display: none;
+  }
+}

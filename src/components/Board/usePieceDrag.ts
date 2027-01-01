@@ -7,6 +7,9 @@ import type { PortalColor } from "../../plugins/portalChess";
 const DRAG_THRESHOLD = 6;
 export const PIECE_SIZE = 0.9;
 const PICKUP_SCALE = 1.35;
+/** A finger hides what is under it, so a piece it holds is bigger and rides above it, this many squares up */
+const TOUCH_PICKUP_SCALE = 1.8;
+const TOUCH_LIFT = 0.8;
 /** Distance in squares at which a portal starts reacting to a dragged piece */
 const PORTAL_PULL_RANGE = 2.2;
 
@@ -25,6 +28,12 @@ export interface DragState {
   /** Where the piece was grabbed, as a fraction of its width and height */
   grabX: number;
   grabY: number;
+  /** Held by a finger rather than a cursor */
+  touch: boolean;
+  /** How far above the pointer the piece is drawn, in px */
+  lift: number;
+  /** The square it would be dropped on */
+  over: SquareIndex | null;
   /** How strongly each nearby portal is stirred by the dragged piece, 0 to 1 */
   portalCharges?: Record<number, number>;
   /** The portal pulling the piece in, if the piece can legally enter one */
@@ -51,6 +60,7 @@ export interface DroppedMove {
 function freshSwing() {
   return {
     scale: 1,
+    pickupScale: PICKUP_SCALE,
     theta: 0,
     omega: 0,
     smoothVx: 0,
@@ -95,7 +105,7 @@ function stepSwing(s: Swing, el: HTMLElement | null): void {
     torque - SWING_GRAVITY * (1 + 4 * p) * Math.sin(s.theta - restAngle);
   s.omega *= SWING_DAMPING;
   s.theta += s.omega;
-  s.scale += (PICKUP_SCALE * (1 - 0.15 * p) - s.scale) * 0.35;
+  s.scale += (s.pickupScale * (1 - 0.15 * p) - s.scale) * 0.35;
 
   if (!el) return;
   const deg = s.theta * (180 / Math.PI);
@@ -247,9 +257,10 @@ export function usePieceDrag({
 
   const onPiecePointerDown = useCallback(
     (e: React.PointerEvent, sq: SquareIndex, piece: Piece) => {
-      if (piece.color !== turn) return;
+      if (piece.color !== turn || !e.isPrimary) return;
       e.preventDefault();
       setLastDrop(null);
+      const touch = e.pointerType === "touch";
       const rect = e.currentTarget.getBoundingClientRect();
       setDrag({
         sq,
@@ -261,23 +272,28 @@ export function usePieceDrag({
         isDragging: false,
         grabX: (e.clientX - rect.left) / rect.width,
         grabY: (e.clientY - rect.top) / rect.height,
+        touch,
+        lift: touch ? squareSize * TOUCH_LIFT : 0,
+        over: null,
       });
     },
-    [turn],
+    [turn, squareSize],
   );
 
   const onPointerMove = useCallback(
     (e: React.PointerEvent) => {
-      if (!drag) return;
+      if (!drag || !e.isPrimary) return;
       const pastThreshold =
         Math.abs(e.clientX - drag.startX) > DRAG_THRESHOLD ||
         Math.abs(e.clientY - drag.startY) > DRAG_THRESHOLD;
 
       if (!drag.isDragging && pastThreshold) {
         boardRef.current?.setPointerCapture(e.pointerId);
+        if (drag.touch) swingRef.current.pickupScale = TOUCH_PICKUP_SCALE;
         selectSquare(drag.sq);
       }
 
+      const over = squareAt(e.clientX, e.clientY);
       const { portalCharges, pull } = measurePortalPull(e.clientX, e.clientY);
 
       // Smoothed velocity feeds the pendulum; its acceleration is taken per frame
@@ -292,18 +308,19 @@ export function usePieceDrag({
               x: e.clientX,
               y: e.clientY,
               isDragging: prev.isDragging || pastThreshold,
+              over,
               portalCharges,
               pull,
             }
           : null,
       );
     },
-    [drag, boardRef, selectSquare, measurePortalPull],
+    [drag, boardRef, selectSquare, squareAt, measurePortalPull],
   );
 
   const onPointerUp = useCallback(
     (e: React.PointerEvent) => {
-      if (!drag) return;
+      if (!drag || !e.isPrimary) return;
 
       if (!drag.isDragging) {
         selectSquare(drag.sq);
@@ -366,6 +383,8 @@ export function usePieceDrag({
     ],
   );
 
+  const onPointerCancel = useCallback(() => setDrag(null), []);
+
   return {
     drag,
     returnAnim,
@@ -376,5 +395,6 @@ export function usePieceDrag({
     onPiecePointerDown,
     onPointerMove,
     onPointerUp,
+    onPointerCancel,
   };
 }

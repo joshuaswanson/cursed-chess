@@ -1,9 +1,11 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { hoverOnlyWithACursor } from "./scripts/hoverOnlyWithACursor.ts";
 
 // https://vite.dev/config/
 export default defineConfig(({ command, isPreview }) => ({
   plugins: [react()],
+  css: { postcss: { plugins: [hoverOnlyWithACursor()] } },
   // GitHub Pages serves the site from joshuaswanson.github.io/cursed-chess/
   base: command === "serve" && !isPreview ? "/" : "/cursed-chess/",
   // The random games played through every mode take a while on a slow machine

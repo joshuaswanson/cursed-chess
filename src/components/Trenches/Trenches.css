@@ -400,3 +400,61 @@
     opacity: 0;
   }
 }
+
+.line-order-arrow {
+  display: none;
+}
+
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+  .squad-card {
+    width: 60px;
+  }
+
+  /* An arrow in the margin, as there is no room for the word */
+  .line-order:not(.man-order) {
+    display: grid;
+    place-items: center;
+    right: calc(100% + 3px);
+    width: 36px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .line-order:not(.man-order) .line-order-word {
+    display: none;
+  }
+
+  .line-order-arrow {
+    display: block;
+    width: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .line-order.man-order {
+    padding: 8px 12px;
+    font-size: 12px;
+    translate: -50% -90%;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .trench-orders {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 18px 10px;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: auto;
+    z-index: 10;
+    margin-top: 0;
+    padding: 16px 10px 10px;
+  }
+
+  .squad-card {
+    width: 52px;
+  }
+}

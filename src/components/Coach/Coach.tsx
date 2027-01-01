@@ -77,6 +77,9 @@ function Sheet({
   );
 }
 
+/** As near the top of the screen as the middle of a tip may come */
+const TIP_EDGE_PX = 32;
+
 /** How often the lit parts are found again, as they can move about */
 const MEASURE_MS = 250;
 
@@ -135,7 +138,7 @@ export function Coach({
         className="coach-tip"
         style={{
           left: centre(under).x,
-          top: under.top + under.height * tipAt,
+          top: Math.max(TIP_EDGE_PX, under.top + under.height * tipAt),
         }}
       >
         {t(tip)}

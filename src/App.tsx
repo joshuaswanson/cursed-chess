@@ -6,7 +6,7 @@ import { CurseIntro } from "./components/Show/CurseIntro";
 import { HexWarp } from "./components/HexWarp/HexWarp";
 import { MoveCountdown } from "./components/Countdown/MoveCountdown";
 import { SkipBanner } from "./components/Board/SkipBanner";
-import { Hud } from "./components/Hud/Hud";
+import { Hud, PauseButton } from "./components/Hud/Hud";
 import { PageFog } from "./components/Fog/Fog";
 import { Logo } from "./components/Logo/Logo";
 import {
@@ -207,6 +207,7 @@ function App() {
           >
             <Logo />
           </button>
+          <PauseButton className="topbar-pause" />
         </header>
       ) : (
         <BoringHeader />

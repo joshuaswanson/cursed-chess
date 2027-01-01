@@ -7,6 +7,11 @@
   grid-template-rows: auto 1fr auto;
 }
 
+/* What shows past the ends of the page, and behind Safari's bars */
+body:has(.app.is-boring) {
+  background: #f2f2f2;
+}
+
 .boring-header {
   display: flex;
   align-items: center;
@@ -609,7 +614,25 @@
 
   .boring-nav button {
     flex: none;
-    padding: 6px 0 8px;
+    min-width: 40px;
+    padding: 12px 0;
+  }
+
+  .boring-btn {
+    min-height: 38px;
+  }
+
+  .boring-brand {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .boring-header .boring-btn {
+    padding-inline: 11px;
+  }
+
+  .boring-footer button {
+    padding-block: 10px;
   }
 
   .app.is-boring .stage {
@@ -624,5 +647,29 @@
   .boring-footer {
     flex-wrap: wrap;
     gap: 8px 16px;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .boring-header {
+    gap: 20px;
+    padding-inline: max(16px, env(safe-area-inset-left));
+  }
+
+  .boring-brand,
+  .boring-btn {
+    white-space: nowrap;
+  }
+
+  .app.is-boring .stage {
+    padding-top: 8px;
+  }
+
+  .boring-sidebar {
+    width: 100%;
+  }
+
+  .boring-panel {
+    min-height: 0;
   }
 }

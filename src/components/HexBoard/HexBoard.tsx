@@ -22,13 +22,19 @@ function allHexCoords(): HexCoord[] {
 
 const ALL_HEXES = allHexCoords();
 
-/** Room left beside the board on a narrow screen */
+/** Room left round the board on a small screen */
 const SCREEN_MARGIN_PX = 24;
+const PHONE_ON_ITS_SIDE = "(max-height: 500px) and (orientation: landscape)";
 
-/** How much the board shrinks so it fits a narrow screen, 1 when it already fits */
-function useFitScale(width: number) {
-  const measure = () =>
-    Math.min(1, (window.innerWidth - SCREEN_MARGIN_PX) / width);
+/** How much the board shrinks so it fits a phone's screen, 1 when it already fits */
+function useFitScale(width: number, height: number) {
+  const measure = () => {
+    const across = (window.innerWidth - SCREEN_MARGIN_PX) / width;
+    const down = window.matchMedia(PHONE_ON_ITS_SIDE).matches
+      ? (window.innerHeight - SCREEN_MARGIN_PX) / height
+      : 1;
+    return Math.min(1, across, down);
+  };
   const [scale, setScale] = useState(measure);
   useEffect(() => {
     const onResize = () => setScale(measure());
@@ -66,6 +72,9 @@ interface HexDrag {
   x: number;
   y: number;
   moving: boolean;
+  touch: boolean;
+  /** The cell under the finger holding the piece; a cursor lights its own */
+  underFinger: string | null;
 }
 
 function hexUnder(x: number, y: number): HexCoord | null {
@@ -95,7 +104,7 @@ export function HexBoard() {
 
   const [hovered, setHovered] = useState<string | null>(null);
   const [drag, setDrag] = useState<HexDrag | null>(null);
-  const fit = useFitScale(BOARD_WIDTH);
+  const fit = useFitScale(BOARD_WIDTH, BOARD_HEIGHT);
   /** The move that was made by dropping a piece, which is already where it landed */
   const [droppedId, setDroppedId] = useState<number | null>(null);
   const dropped = lastHexMove !== null && droppedId === lastHexMove.id;
@@ -199,12 +208,15 @@ export function HexBoard() {
   useEffect(() => {
     if (!drag) return;
     const onMove = (e: PointerEvent) => {
+      const under =
+        e.pointerType === "touch" ? hexUnder(e.clientX, e.clientY) : null;
       setDrag((d) =>
         d
           ? {
               ...d,
               x: e.clientX,
               y: e.clientY,
+              underFinger: under && coordKey(under),
               moving:
                 d.moving ||
                 Math.hypot(e.clientX - d.startX, e.clientY - d.startY) >
@@ -226,11 +238,14 @@ export function HexBoard() {
       const next = (useGameStore.getState().lastHexMove?.id ?? 0) + 1;
       if (tryMove(drag.from, target)) setDroppedId(next);
     };
+    const onCancel = () => setDrag(null);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
     };
   }, [drag, handleHexClick, tryMove]);
 
@@ -255,6 +270,8 @@ export function HexBoard() {
       x: e.clientX,
       y: e.clientY,
       moving: false,
+      touch: e.pointerType === "touch",
+      underFinger: null,
     });
   };
 
@@ -299,6 +316,7 @@ export function HexBoard() {
           if (isCapture && isLegalTarget) className += " hex-capture-target";
           if (isCheck) className += " hex-in-check";
           if (piece) className += " hex-occupied";
+          if (drag?.underFinger === key) className += " under-finger";
 
           return (
             <div
@@ -394,7 +412,7 @@ export function HexBoard() {
 
       {drag?.moving && (
         <img
-          className="hex-piece-dragging"
+          className={`hex-piece-dragging${drag.touch ? " by-finger" : ""}`}
           src={pieceImage(drag.piece)}
           alt=""
           draggable={false}

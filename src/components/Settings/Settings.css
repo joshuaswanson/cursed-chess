@@ -39,3 +39,9 @@
 .settings-choice[aria-pressed="true"] {
   background: var(--accent);
 }
+
+@media (max-width: 600px) {
+  .settings-choice {
+    font-size: 12px;
+  }
+}

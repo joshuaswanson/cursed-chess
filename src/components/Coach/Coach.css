@@ -45,3 +45,9 @@
   box-shadow: 4px 5px 0 var(--ink);
   animation: coach-in 0.5s 0.3s ease-out both;
 }
+
+@media (max-width: 600px) {
+  .coach-tip {
+    border-radius: 20px;
+  }
+}

@@ -102,3 +102,11 @@
     rotate: 15deg;
   }
 }
+
+@media (max-width: 600px) {
+  .promotion-choice,
+  .is-cursed .promotion-choice {
+    width: min(72px, 18vw);
+    height: min(72px, 18vw);
+  }
+}

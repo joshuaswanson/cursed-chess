@@ -172,6 +172,17 @@
   rotate: -6deg;
 }
 
+/* Held by a finger, bigger and above it, with the cell it will land on lit */
+.hex-piece-dragging.by-finger {
+  scale: 1.4;
+  translate: 0 -60%;
+}
+
+.hex-cell.under-finger {
+  filter: brightness(1.35);
+  z-index: 3;
+}
+
 .hex-burst-anchor {
   position: absolute;
   z-index: 12;

@@ -443,3 +443,25 @@
     transform: translateY(30px) scale(0.92);
   }
 }
+
+@media (max-width: 540px) {
+  .main-menu {
+    padding: calc(40px + env(safe-area-inset-top)) 14px
+      env(safe-area-inset-bottom);
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .main-menu {
+    padding: 20px max(24px, env(safe-area-inset-right)) 0
+      max(24px, env(safe-area-inset-left));
+  }
+
+  .menu-sheet {
+    gap: 28px;
+  }
+
+  .menu-sheet .logo {
+    font-size: 54px;
+  }
+}

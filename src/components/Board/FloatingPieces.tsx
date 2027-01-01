@@ -30,7 +30,7 @@ export function DraggedPiece({
             "drop-shadow(2px 4px 8px rgba(0, 0, 0, 0.6))",
         }),
         left: drag.x - drag.grabX * size,
-        top: drag.y - drag.grabY * size,
+        top: drag.y - drag.grabY * size - drag.lift,
         width: size,
         height: size,
         transformOrigin: `${drag.grabX * 100}% ${drag.grabY * 100}%`,

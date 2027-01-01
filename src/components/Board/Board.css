@@ -1560,6 +1560,12 @@
   scale: 1.1;
 }
 
+/* Where a piece held by a finger will land */
+.square.under-finger {
+  outline: 4px solid var(--accent);
+  outline-offset: -4px;
+}
+
 /* --- Dragging piece (follows cursor, rendered on the body) --- */
 
 .piece-dragging {

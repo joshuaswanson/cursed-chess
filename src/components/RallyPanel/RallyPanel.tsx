@@ -212,11 +212,14 @@ export function YourRallyBar() {
 
   useEffect(() => {
     if (!drag) return;
+    const cancel = () => setDrag(null);
     document.addEventListener("pointermove", handlePointerMove);
     document.addEventListener("pointerup", handlePointerUp);
+    document.addEventListener("pointercancel", cancel);
     return () => {
       document.removeEventListener("pointermove", handlePointerMove);
       document.removeEventListener("pointerup", handlePointerUp);
+      document.removeEventListener("pointercancel", cancel);
     };
   }, [drag, handlePointerMove, handlePointerUp]);
 

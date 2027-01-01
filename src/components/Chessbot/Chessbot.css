@@ -1044,3 +1044,29 @@
     opacity: 0;
   }
 }
+
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+  .chessbot-dock {
+    min-height: 76px;
+  }
+
+  .chessbot-dock .chessbot-float {
+    width: 76px;
+  }
+
+  .chessbot-dock .chessbot-speech {
+    left: 88px;
+    padding: 8px 12px;
+    max-width: calc(100% - 88px) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .chessbot-dock {
+    z-index: 2;
+  }
+
+  .chessbot-dock .chessbot-speech {
+    max-width: calc(100vw - 112px) !important;
+  }
+}

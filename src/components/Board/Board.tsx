@@ -339,6 +339,7 @@ export function Board() {
     onPiecePointerDown,
     onPointerMove,
     onPointerUp,
+    onPointerCancel,
   } = usePieceDrag({
     boardRef,
     squareSize,
@@ -650,6 +651,9 @@ export function Board() {
       if (isCheck) className += " in-check";
       if (menace?.king === sq) className += " zombie-target";
       if (drag?.isDragging && isLegalTarget) className += " drag-target";
+      if (drag?.isDragging && drag.touch && drag.over === sq) {
+        className += " under-finger";
+      }
       if (isDeployTarget) className += " deploy-target";
       if (minesArmed.has(sq)) className += " mine-armed";
       const passChance = kickOptions.find((k) => k.to === sq)?.chance;
@@ -1025,6 +1029,7 @@ export function Board() {
           style={boardStyle}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
         >
           {lakes.size > 0 && <WorldRiver rows={riverRanks.size} />}
           {overlays.trenches && <WorldCraters flipped={flipped} />}

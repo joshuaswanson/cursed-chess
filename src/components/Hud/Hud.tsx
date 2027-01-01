@@ -176,7 +176,7 @@ function MoveClock() {
 
   if (autonomous) {
     return (
-      <section className="hud-card move-clock">
+      <section className="hud-card move-clock is-idle">
         <span className="clock-label">
           {t("Pieces are moving on their own")}
         </span>
@@ -216,10 +216,14 @@ function MoveClock() {
 }
 
 /** Brings up the pause screen, the same as the logo and the Escape key */
-function PauseButton() {
+export function PauseButton({ className = "" }: { className?: string }) {
   const { togglePause } = useGameStore.getState();
   return (
-    <button type="button" className="hud-pause" onClick={togglePause}>
+    <button
+      type="button"
+      className={`hud-pause ${className}`}
+      onClick={togglePause}
+    >
       <PauseIcon />
       {t("Pause")}
     </button>

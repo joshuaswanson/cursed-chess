@@ -148,6 +148,9 @@ interface Drag {
   x: number;
   y: number;
   moving: boolean;
+  touch: boolean;
+  /** The square under the finger holding the piece; a cursor lights its own */
+  underFinger: SquareIndex | null;
 }
 
 const squareUnder = (x: number, y: number): SquareIndex | null => {
@@ -200,6 +203,10 @@ export function SingularityBoard() {
             ...d,
             x: e.clientX,
             y: e.clientY,
+            underFinger:
+              e.pointerType === "touch"
+                ? squareUnder(e.clientX, e.clientY)
+                : null,
             moving:
               d.moving ||
               Math.hypot(e.clientX - d.startX, e.clientY - d.startY) >
@@ -216,11 +223,14 @@ export function SingularityBoard() {
       }
       if (requestMove(drag.from, to) === "moved") setDroppedAt(moveCount + 1);
     };
+    const onCancel = () => setDrag(null);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
     };
   }, [drag, moveCount, requestMove, selectSquare]);
 
@@ -242,6 +252,8 @@ export function SingularityBoard() {
       x: e.clientX,
       y: e.clientY,
       moving: false,
+      touch: e.pointerType === "touch",
+      underFinger: null,
     });
   };
 
@@ -284,7 +296,7 @@ export function SingularityBoard() {
                 key={shape.sq}
                 d={shape.path}
                 data-sq={shape.sq}
-                className={`sing-sq${mark(shape)}`}
+                className={`sing-sq${mark(shape)}${drag?.underFinger === shape.sq ? " under-finger" : ""}`}
                 style={{
                   fill: (shape.light ? RING_LIGHT : RING_DARK)[shape.ring],
                   stroke: (shape.light ? RING_LIGHT : RING_DARK)[shape.ring],
@@ -381,7 +393,7 @@ export function SingularityBoard() {
       </div>
       {drag?.moving && (
         <img
-          className="sing-piece-dragging"
+          className={`sing-piece-dragging${drag.touch ? " by-finger" : ""}`}
           src={pieceImage(drag.piece)}
           alt=""
           draggable={false}

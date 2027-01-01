@@ -159,3 +159,20 @@
 .delete-bar.is-done .delete-fill {
   background: #5d9948;
 }
+
+@media (max-width: 600px) {
+  .dev-note:not(.delete-bar) {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+  .delete-bar {
+    gap: 6px;
+    padding: 8px 12px;
+  }
+
+  .delete-bar .dev-note-text {
+    display: none;
+  }
+}
