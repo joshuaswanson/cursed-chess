@@ -16,7 +16,9 @@ import "./SingularityBoard.css";
  * units: the files are one wide, the board runs from -4 to 4 both ways,
  * and White's end is at the bottom.
  */
-const EDGE_STEPS = 24;
+const EDGE_STEPS = 32;
+/** How far the outermost files carry on past their width, so the ring that touches the board's sides is seen whole */
+const SIDE = 0.25;
 /** Pointer travel that turns a press on a piece into a drag */
 const DRAG_THRESHOLD_PX = 6;
 /** How wide a piece is drawn, in files, and the least it is shrunk to where its square is cramped */
@@ -68,10 +70,14 @@ const onScreen = (u: number, v: number): Point => [-v, -u * SQUEEZE];
 function outline(place: Place): Point[] {
   // Distance across the board from its long middle line, and along it from the middle
   const from = 3 - place.file;
+  // Closest together at the file's two sides, where a ring can turn back on itself
   const across = Array.from(
     { length: EDGE_STEPS + 1 },
-    (_, i) => from + i / EDGE_STEPS,
+    (_, i) => from + (1 - Math.cos((i / EDGE_STEPS) * Math.PI)) / 2,
   );
+  const reachesSides = place.ring > 4;
+  if (reachesSides && place.file === 0) across.push(from + 1 + SIDE);
+  if (reachesSides && place.file === 7) across.unshift(from - SIDE);
   return [
     ...across.map((v) => onScreen(span(place, v)[0], v)),
     ...[...across].reverse().map((v) => onScreen(span(place, v)[1], v)),
@@ -121,13 +127,18 @@ function shapeOf(c: number, r: number): Shape {
 }
 
 const SHAPES = CELLS.map(({ c, r }) => shapeOf(c, r));
+/**
+ * The squares in the order they are painted: outermost ring first, so that
+ * where two overlap by a hair the inner one's curve is whole on both halves
+ */
+const PAINTED = [...SHAPES].sort((a, b) => b.ring - a.ring || a.x - b.x);
 const SHAPE_OF = new Map(SHAPES.map((shape) => [shape.sq, shape]));
 
 /** The edge of the whole board: the eight files, rounded off at each end by the outermost ring */
 const RIM = (() => {
   const end = (sign: number) =>
     Array.from({ length: 65 }, (_, i) => {
-      const x = -4 + (i / 64) * 8;
+      const x = (4 + SIDE) * (i / 32 - 1);
       return [x, sign * SQUEEZE * Math.sqrt(36 - x * x)] as Point;
     });
   return toPath([...end(1), ...end(-1).reverse()]);
@@ -291,7 +302,7 @@ export function SingularityBoard() {
             </linearGradient>
           </defs>
           <g clipPath="url(#sing-rim)">
-            {SHAPES.map((shape) => (
+            {PAINTED.map((shape) => (
               <path
                 key={shape.sq}
                 d={shape.path}
