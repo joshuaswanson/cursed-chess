@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { GAME_MODES, useGameStore } from "../stores/gameStore";
 import type { GameStore } from "../stores/gameStore";
 
-const MENU = "menu";
+const MENU = "";
+const STORY = "story";
 
 /** A mode's name as it reads in the address: King of the Hill is king-of-the-hill */
 const slug = (name: string) =>
@@ -12,8 +13,8 @@ const slug = (name: string) =>
     .replace(/^-|-$/g, "");
 
 /**
- * Where the game is, as the part of the address after the #: the menu, a
- * mode played on its own, or nothing for Story Mode. Online games are left
+ * Where the game is, as the part of the address after the #: nothing for the
+ * menu, where everything starts, or Story Mode, or a mode played on its own. Online games are left
  * out of the address, as a link cannot bring a friend back with them.
  */
 function placeOf(s: GameStore): string | null {
@@ -22,7 +23,7 @@ function placeOf(s: GameStore): string | null {
   if (s.playMode === "single" && s.currentModeIndex >= 0) {
     return slug(GAME_MODES[s.currentModeIndex].name);
   }
-  return "";
+  return STORY;
 }
 
 /** Takes the game to the place the address names, if it is not there already */
@@ -33,19 +34,23 @@ function goTo(place: string): void {
   const index = GAME_MODES.findIndex(
     (mode) => !mode.finale && slug(mode.name) === place,
   );
-  if (place === MENU || index >= 0) s.openMenu();
+  if (place === STORY) {
+    s.startAdventure();
+    return;
+  }
+  if (!s.menuOpen) s.openMenu();
   if (index >= 0) s.startSingle(index);
-  if (place === "") s.startAdventure();
 }
 
 const placeInAddress = () => decodeURIComponent(location.hash.slice(1));
 
+/** Called before the first drawing, so the page never shows another place on its way to this one */
+export const goToAddress = () => goTo(placeInAddress());
+
 /** Keeps the address in step with the menu and the mode being played, so either can be linked to */
 export function useAddress(): void {
   useEffect(() => {
-    goTo(placeInAddress());
-    const follow = () => goTo(placeInAddress());
-    window.addEventListener("hashchange", follow);
+    window.addEventListener("hashchange", goToAddress);
     // Once the store has settled, so a change made in several steps adds one entry
     let settling = false;
     const record = () => {
@@ -64,7 +69,7 @@ export function useAddress(): void {
       queueMicrotask(record);
     });
     return () => {
-      window.removeEventListener("hashchange", follow);
+      window.removeEventListener("hashchange", goToAddress);
       stopWatching();
     };
   }, []);
