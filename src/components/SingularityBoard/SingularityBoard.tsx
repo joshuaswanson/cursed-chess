@@ -17,8 +17,11 @@ import "./SingularityBoard.css";
  * and White's end is at the bottom.
  */
 const EDGE_STEPS = 32;
-/** How far the outermost files carry on past their width, so the ring that touches the board's sides is seen whole */
-const SIDE = 0.25;
+/** How wide the board's metal edge is, and the line each square is drawn over its own edge with */
+const RIM_WIDTH = 0.16;
+const SEAM = 0.02;
+/** How far the sides stand out past the files, so that the inside of the metal edge just touches the widest ring at one point */
+const SIDE = (RIM_WIDTH + SEAM) / 2;
 /** Pointer travel that turns a press on a piece into a drag */
 const DRAG_THRESHOLD_PX = 6;
 /** How wide a piece is drawn, in files, and the least it is shrunk to where its square is cramped */
@@ -128,10 +131,13 @@ function shapeOf(c: number, r: number): Shape {
 
 const SHAPES = CELLS.map(({ c, r }) => shapeOf(c, r));
 /**
- * The squares in the order they are painted: outermost ring first, so that
- * where two overlap by a hair the inner one's curve is whole on both halves
+ * The squares in the order they are painted. Each is drawn a hair over its
+ * edge, so they go from the outside in, by ring and then by file: every ring
+ * then just touches the straight edge beside it, the same on both sides.
  */
-const PAINTED = [...SHAPES].sort((a, b) => b.ring - a.ring || a.x - b.x);
+const PAINTED = [...SHAPES].sort(
+  (a, b) => b.ring - a.ring || Math.abs(b.x) - Math.abs(a.x),
+);
 const SHAPE_OF = new Map(SHAPES.map((shape) => [shape.sq, shape]));
 
 /** The edge of the whole board: the eight files, rounded off at each end by the outermost ring */
@@ -307,6 +313,7 @@ export function SingularityBoard() {
                 key={shape.sq}
                 d={shape.path}
                 data-sq={shape.sq}
+                strokeWidth={SEAM}
                 className={`sing-sq${mark(shape)}${drag?.underFinger === shape.sq ? " under-finger" : ""}`}
                 style={{
                   fill: (shape.light ? RING_LIGHT : RING_DARK)[shape.ring],
@@ -327,7 +334,12 @@ export function SingularityBoard() {
               />
             ))}
           </g>
-          <path className="sing-rim" d={RIM} stroke="url(#sing-rim-metal)" />
+          <path
+            className="sing-rim"
+            d={RIM}
+            stroke="url(#sing-rim-metal)"
+            strokeWidth={RIM_WIDTH}
+          />
           {[...FILES].map((letter, file) => (
             <text
               key={letter}

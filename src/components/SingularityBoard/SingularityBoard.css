@@ -43,14 +43,12 @@
 
 .sing-rim {
   fill: none;
-  stroke-width: 0.16;
   stroke-linejoin: round;
   pointer-events: none;
 }
 
 /* Each square drawn a hair over its edge in its own colour, so no seam shows where two meet */
 .sing-sq {
-  stroke-width: 0.02;
   stroke-linejoin: round;
   cursor: pointer;
   transition: filter 0.15s;
@@ -165,6 +163,6 @@
 /* Room for the sides, which reach past the eight files */
 @media (min-width: 601px) {
   .singularity-shell {
-    margin-inline: calc(var(--square-size) * 0.3);
+    margin-inline: calc(var(--square-size) * 0.17);
   }
 }
